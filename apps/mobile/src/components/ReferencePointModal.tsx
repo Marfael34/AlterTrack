@@ -3,7 +3,9 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -140,7 +142,10 @@ export const ReferencePointModal: React.FC<ReferencePointModalProps> = ({
       transparent={true}
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.modalOverlay}
+      >
         <SafeAreaView style={styles.safeArea}>
           <SwipeDownSheet style={styles.modalCard} onClose={onClose}>
             {/* Header */}
@@ -281,7 +286,7 @@ export const ReferencePointModal: React.FC<ReferencePointModalProps> = ({
             </TouchableOpacity>
           </SwipeDownSheet>
         </SafeAreaView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

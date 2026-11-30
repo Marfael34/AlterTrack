@@ -1,19 +1,24 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
-  ScrollView,
+  Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SwipeDownSheet } from './SwipeDownSheet';
+import { KeyboardAwareCenteredScrollView } from './KeyboardAwareCenteredScrollView';
 import { Colors } from '../constants/colors';
 import { CustomDatePicker } from './CustomDatePicker';
+
+/** Marge basse du formulaire quand le clavier est fermé (équivaut au padding existant). */
+const FORM_BOTTOM_PADDING = 20;
 
 export interface ActivityChoice {
   type: string;
@@ -134,131 +139,138 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback onPress={() => {}}>
-            <SwipeDownSheet style={styles.modalCard} onClose={onClose}>
-              {/* Header */}
-              <View style={styles.header}>
-                <View style={styles.headerIconWrapper}>
-                  <Ionicons name="time" size={20} color={Colors.accent} />
-                </View>
-                <View style={styles.headerContent}>
-                  <Text style={styles.headerTitle}>Ajouter une action</Text>
-                  <Text style={styles.headerSubtitle} numberOfLines={1}>
-                    {companyName}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.closeBtn}
-                  onPress={onClose}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons name="close" size={20} color={Colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.overlay}
+      >
+        {/* Fond cliquable frère de la feuille (et non parent) : un clic dans la feuille,
+            notamment dans un champ sur le web, ne doit jamais fermer la fenêtre. */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Fermer la fenêtre"
+        />
+        <SwipeDownSheet style={styles.modalCard} onClose={onClose}>
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.headerIconWrapper}>
+              <Ionicons name="time" size={20} color={Colors.accent} />
+            </View>
+            <View style={styles.headerContent}>
+              <Text style={styles.headerTitle}>Ajouter une action</Text>
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                {companyName}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={onClose}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons name="close" size={20} color={Colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
 
-              <ScrollView
-                style={styles.formScroll}
-                contentContainerStyle={styles.formScrollContent}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-              >
-                {/* Catégories rapides */}
-                <Text style={styles.inputLabel}>Type d'action</Text>
-                <View style={styles.typesGrid}>
-                  {PREDEFINED_ACTIVITY_TYPES.map((choice) => {
-                    const isSelected = selectedType === choice.type;
-                    return (
-                      <TouchableOpacity
-                        key={choice.type}
-                        style={[
-                          styles.typeChip,
-                          isSelected && {
-                            backgroundColor: `${choice.color}22`,
-                            borderColor: choice.color,
-                          },
-                        ]}
-                        onPress={() => handleSelectType(choice)}
-                        activeOpacity={0.7}
-                      >
-                        <Ionicons
-                          name={choice.icon}
-                          size={15}
-                          color={isSelected ? choice.color : Colors.textSecondary}
-                        />
-                        <Text
-                          style={[
-                            styles.typeChipText,
-                            isSelected && {
-                              color: choice.color,
-                              fontWeight: '700',
-                            },
-                          ]}
-                        >
-                          {choice.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+          <KeyboardAwareCenteredScrollView
+            style={styles.formScroll}
+            contentContainerStyle={styles.formScrollContent}
+            extraBottomPadding={FORM_BOTTOM_PADDING}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Catégories rapides */}
+            <Text style={styles.inputLabel}>Type d'action</Text>
+            <View style={styles.typesGrid}>
+              {PREDEFINED_ACTIVITY_TYPES.map((choice) => {
+                const isSelected = selectedType === choice.type;
+                return (
+                  <TouchableOpacity
+                    key={choice.type}
+                    style={[
+                      styles.typeChip,
+                      isSelected && {
+                        backgroundColor: `${choice.color}22`,
+                        borderColor: choice.color,
+                      },
+                    ]}
+                    onPress={() => handleSelectType(choice)}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons
+                      name={choice.icon}
+                      size={15}
+                      color={isSelected ? choice.color : Colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.typeChipText,
+                        isSelected && {
+                          color: choice.color,
+                          fontWeight: '700',
+                        },
+                      ]}
+                    >
+                      {choice.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
-                {/* Champ Titre */}
-                <Text style={styles.inputLabel}>Intitulé de l'action *</Text>
-                <TextInput
-                  style={styles.input}
-                  value={title}
-                  onChangeText={setTitle}
-                  placeholder="Ex: Entretien téléphonique avec M. Dupont"
-                  placeholderTextColor={Colors.textMuted}
-                />
+            {/* Champ Titre */}
+            <Text style={styles.inputLabel}>Intitulé de l'action *</Text>
+            <TextInput
+              style={styles.input}
+              value={title}
+              onChangeText={setTitle}
+              placeholder="Ex: Entretien téléphonique avec M. Dupont"
+              placeholderTextColor={Colors.textMuted}
+            />
 
-                {/* Date et heure de l'action avec calendrier */}
-                <CustomDatePicker
-                  value={performedDate}
-                  onChange={setPerformedDate}
-                  label="Date de l'action"
-                />
+            {/* Date et heure de l'action avec calendrier */}
+            <CustomDatePicker
+              value={performedDate}
+              onChange={setPerformedDate}
+              label="Date de l'action"
+            />
 
-                {/* Notes et compte-rendu */}
-                <Text style={styles.inputLabel}>Notes ou compte-rendu (Optionnel)</Text>
-                <TextInput
-                  style={[styles.input, styles.textArea]}
-                  value={description}
-                  onChangeText={setDescription}
-                  placeholder="Ex: Échange très positif sur le profil Alternant Dev. Prochaine étape : test technique jeudi prochain."
-                  placeholderTextColor={Colors.textMuted}
-                  multiline
-                  numberOfLines={4}
-                  textAlignVertical="top"
-                />
-              </ScrollView>
+            {/* Notes et compte-rendu */}
+            <Text style={styles.inputLabel}>Notes ou compte-rendu (Optionnel)</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Ex: Échange très positif sur le profil Alternant Dev. Prochaine étape : test technique jeudi prochain."
+              placeholderTextColor={Colors.textMuted}
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+            />
+          </KeyboardAwareCenteredScrollView>
 
-              {/* Bouton d'action */}
-              <View style={styles.footer}>
-                <TouchableOpacity
-                  style={[
-                    styles.submitBtn,
-                    (!title.trim() || saving) && styles.submitBtnDisabled,
-                  ]}
-                  onPress={handleSave}
-                  disabled={!title.trim() || saving}
-                  activeOpacity={0.8}
-                >
-                  {saving ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <>
-                      <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
-                      <Text style={styles.submitBtnText}>Enregistrer dans l'historique</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </SwipeDownSheet>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
+          {/* Bouton d'action */}
+          <View style={styles.footer}>
+            <TouchableOpacity
+              style={[
+                styles.submitBtn,
+                (!title.trim() || saving) && styles.submitBtnDisabled,
+              ]}
+              onPress={handleSave}
+              disabled={!title.trim() || saving}
+              activeOpacity={0.8}
+            >
+              {saving ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <>
+                  <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
+                  <Text style={styles.submitBtnText}>Enregistrer dans l'historique</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        </SwipeDownSheet>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

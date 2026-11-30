@@ -23,6 +23,9 @@ import {
   View,
 } from 'react-native';
 
+/** Espace minimal (px) ajouté sous le contenu pour pouvoir centrer le dernier champ. */
+const MIN_CENTERING_SPACE = 160;
+
 interface KeyboardCenterContextType {
   registerFocusedInput: (targetOrRef: any) => void;
   keyboardHeight: number;
@@ -81,6 +84,9 @@ export const KeyboardAwareCenteredScrollView = forwardRef<
   const scrollOffsetRef = useRef<number>(0);
   const [keyboardHeight, setKeyboardHeight] = useState<number>(0);
   const keyboardHeightRef = useRef<number>(0);
+  // Ordonnée (écran) du haut du clavier : fiable même en edge-to-edge Android,
+  // où l'OS ne redimensionne plus la fenêtre à l'ouverture du clavier.
+  const keyboardScreenYRef = useRef<number | null>(null);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState<boolean>(false);
   const isKeyboardVisibleRef = useRef<boolean>(false);
   const activeInputRef = useRef<any>(null);
@@ -105,13 +111,14 @@ export const KeyboardAwareCenteredScrollView = forwardRef<
 
         const performScroll = (containerY: number, containerHeight: number) => {
           const windowHeight = Dimensions.get('window').height;
+          const containerBottom = containerY + containerHeight;
 
-          // Sur Android (adjustResize), containerHeight est déjà réduit par l'OS au-dessus du clavier.
-          // Sur iOS, le clavier recouvre la vue, le haut du clavier est à windowHeight - currentKbHeight.
+          // Le clavier peut recouvrir la vue (iOS, Android edge-to-edge) ou l'OS peut
+          // l'avoir déjà réduite (adjustResize) : on retient la limite la plus haute.
           const keyboardTop =
-            Platform.OS === 'ios' && currentKbHeight > 0
-              ? windowHeight - currentKbHeight
-              : containerY + containerHeight;
+            currentKbHeight > 0
+              ? Math.min(containerBottom, keyboardScreenYRef.current ?? windowHeight - currentKbHeight)
+              : containerBottom;
 
           const visibleTop = Math.max(containerY, topOffset);
           const visibleBottom = Math.min(containerY + containerHeight, keyboardTop);
@@ -181,6 +188,7 @@ export const KeyboardAwareCenteredScrollView = forwardRef<
     const onShow = (e: KeyboardEvent) => {
       const height = e.endCoordinates.height;
       keyboardHeightRef.current = height;
+      keyboardScreenYRef.current = e.endCoordinates.screenY;
       isKeyboardVisibleRef.current = true;
       setKeyboardHeight(height);
       setIsKeyboardVisible(true);
@@ -207,6 +215,7 @@ export const KeyboardAwareCenteredScrollView = forwardRef<
 
     const onHide = () => {
       keyboardHeightRef.current = 0;
+      keyboardScreenYRef.current = null;
       isKeyboardVisibleRef.current = false;
       setKeyboardHeight(0);
       setIsKeyboardVisible(false);
@@ -236,11 +245,20 @@ export const KeyboardAwareCenteredScrollView = forwardRef<
     }
   }, [registerFocusedInput]);
 
+  // Le focus d'un TextInput remonte jusqu'aux vues parentes : on capte ainsi tous les
+  // champs du contenu, sans exiger qu'ils soient des CenteredTextInput.
+  const handleDescendantFocus = useCallback(() => {
+    const focusedInput = TextInput.State.currentlyFocusedInput();
+    if (focusedInput) {
+      registerFocusedInput(focusedInput);
+    }
+  }, [registerFocusedInput]);
+
   // Donner suffisamment d'espace au ScrollView en bas quand le clavier est ouvert
-  // afin que même le tout dernier champ puisse défiler jusqu'au centre de l'écran.
+  // afin que même le tout dernier champ puisse défiler jusqu'au centre de la zone visible.
   const computedPaddingBottom =
     isKeyboardVisible && keyboardHeight > 0
-      ? Math.max(keyboardHeight + 60, 320)
+      ? keyboardHeight + Math.max(MIN_CENTERING_SPACE, (Dimensions.get('window').height - keyboardHeight) / 2)
       : extraBottomPadding;
 
   return (
@@ -252,7 +270,7 @@ export const KeyboardAwareCenteredScrollView = forwardRef<
         handleFocus,
       }}
     >
-      <View ref={containerRef as any} style={[styles.wrapper, style]}>
+      <View ref={containerRef as any} style={[styles.wrapper, style]} onFocus={handleDescendantFocus}>
         <ScrollView
           ref={innerScrollRef}
           {...props}
