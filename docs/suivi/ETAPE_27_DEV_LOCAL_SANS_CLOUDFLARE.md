@@ -118,3 +118,13 @@ Les étapes 25, 26 et 27 sont livrées dans un seul commit :
 ```bash
 git add -A && git commit -m "v1.6.0 feat: derniers événements sur les cartes, retour par geste (React Navigation), dev Expo 100 % local en une commande et suppression de Cloudflare" && git tag v1.6.0 && git push && git push --tags
 ```
+
+## 9. Correctif v1.6.1
+
+**Constat :** `apps/mobile/.env.example` indiquait que `EXPO_PUBLIC_API_URL` est écrite par `npm run mobile:local`, un script qui n'existe pas.
+
+**Correction :** le commentaire cite désormais les vraies commandes, `npm run dev` (racine) ou `npm start` (`apps/mobile`). Aucune autre référence à `mobile:local` dans le dépôt.
+
+**Contrôles :** modification de commentaire uniquement, aucun code touché ; lint, typecheck et tests non relancés (sans objet).
+
+Ce correctif n'a pas été commité seul. Il est livré avec `v1.7.0` (voir étape 28).
