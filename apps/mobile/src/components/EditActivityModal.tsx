@@ -1,20 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
-  ScrollView,
+  Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SwipeDownSheet } from './SwipeDownSheet';
+import { KeyboardAwareCenteredScrollView } from './KeyboardAwareCenteredScrollView';
 import { Colors } from '../constants/colors';
 import { CompanyActivity } from '../types/company';
 import { CustomDatePicker } from './CustomDatePicker';
+
+/** Marge basse du formulaire quand le clavier est fermé (équivaut au padding existant). */
+const FORM_BOTTOM_PADDING = 20;
 
 interface EditActivityModalProps {
   visible: boolean;
@@ -77,92 +82,99 @@ export const EditActivityModal: React.FC<EditActivityModalProps> = ({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback onPress={() => {}}>
-            <SwipeDownSheet style={styles.modalCard} onClose={onClose}>
-              {/* En-tête */}
-              <View style={styles.header}>
-                <View style={styles.headerIconWrapper}>
-                  <Ionicons name="calendar" size={20} color={Colors.accent} />
-                </View>
-                <View style={styles.headerContent}>
-                  <Text style={styles.headerTitle}>Modifier la date</Text>
-                  <Text style={styles.headerSubtitle} numberOfLines={1}>
-                    {activity.title}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.closeBtn}
-                  onPress={onClose}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons name="close" size={20} color={Colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.overlay}
+      >
+        {/* Fond cliquable frère de la feuille (et non parent) : un clic dans la feuille,
+            notamment dans un champ sur le web, ne doit jamais fermer la fenêtre. */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Fermer la fenêtre"
+        />
+        <SwipeDownSheet style={styles.modalCard} onClose={onClose}>
+          {/* En-tête */}
+          <View style={styles.header}>
+            <View style={styles.headerIconWrapper}>
+              <Ionicons name="calendar" size={20} color={Colors.accent} />
+            </View>
+            <View style={styles.headerContent}>
+              <Text style={styles.headerTitle}>Modifier la date</Text>
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                {activity.title}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={onClose}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons name="close" size={20} color={Colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
 
-              <ScrollView
-                style={styles.formScroll}
-                contentContainerStyle={styles.formScrollContent}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-              >
-                {/* Sélecteur de date interactif */}
-                <CustomDatePicker
-                  value={performedDate}
-                  onChange={setPerformedDate}
-                  label="Date & Heure de l'action"
-                />
+          <KeyboardAwareCenteredScrollView
+            style={styles.formScroll}
+            contentContainerStyle={styles.formScrollContent}
+            extraBottomPadding={FORM_BOTTOM_PADDING}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Sélecteur de date interactif */}
+            <CustomDatePicker
+              value={performedDate}
+              onChange={setPerformedDate}
+              label="Date & Heure de l'action"
+            />
 
-                {/* Titre */}
-                <Text style={styles.inputLabel}>Titre de l'action</Text>
-                <TextInput
-                  style={styles.input}
-                  value={title}
-                  onChangeText={setTitle}
-                  placeholder="Titre de l'action"
-                  placeholderTextColor={Colors.textMuted}
-                />
+            {/* Titre */}
+            <Text style={styles.inputLabel}>Titre de l'action</Text>
+            <TextInput
+              style={styles.input}
+              value={title}
+              onChangeText={setTitle}
+              placeholder="Titre de l'action"
+              placeholderTextColor={Colors.textMuted}
+            />
 
-                {/* Description */}
-                <Text style={styles.inputLabel}>Notes ou compte-rendu</Text>
-                <TextInput
-                  style={[styles.input, styles.textArea]}
-                  value={description}
-                  onChangeText={setDescription}
-                  placeholder="Notes complémentaires"
-                  placeholderTextColor={Colors.textMuted}
-                  multiline
-                  numberOfLines={3}
-                  textAlignVertical="top"
-                />
-              </ScrollView>
+            {/* Description */}
+            <Text style={styles.inputLabel}>Notes ou compte-rendu</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Notes complémentaires"
+              placeholderTextColor={Colors.textMuted}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+            />
+          </KeyboardAwareCenteredScrollView>
 
-              {/* Bouton d'action */}
-              <View style={styles.footer}>
-                <TouchableOpacity
-                  style={[
-                    styles.submitBtn,
-                    (!title.trim() || saving) && styles.submitBtnDisabled,
-                  ]}
-                  onPress={handleSave}
-                  disabled={!title.trim() || saving}
-                  activeOpacity={0.8}
-                >
-                  {saving ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <>
-                      <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
-                      <Text style={styles.submitBtnText}>Enregistrer la modification</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </SwipeDownSheet>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
+          {/* Bouton d'action */}
+          <View style={styles.footer}>
+            <TouchableOpacity
+              style={[
+                styles.submitBtn,
+                (!title.trim() || saving) && styles.submitBtnDisabled,
+              ]}
+              onPress={handleSave}
+              disabled={!title.trim() || saving}
+              activeOpacity={0.8}
+            >
+              {saving ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <>
+                  <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
+                  <Text style={styles.submitBtnText}>Enregistrer la modification</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        </SwipeDownSheet>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
