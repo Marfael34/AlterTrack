@@ -2,7 +2,7 @@
   "expo": {
     "name": "AlterTrack",
     "slug": "altertrack",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "altertrack",
@@ -26,6 +26,14 @@
             "usesCleartextTraffic": true
           }
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B0F19",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
       ]
     ],
     "android": {
@@ -33,7 +41,8 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#0B0F19",
-        "foregroundImage": "./assets/android-icon-foreground.png"
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": true
     },
@@ -41,6 +50,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.altertrack.app",
       "buildNumber": "1.0.0",
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/ios-icon-dark.png",
+        "tinted": "./assets/ios-icon-tinted.png"
+      },
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "AlterTrack utilise votre position pour calculer la distance des entreprises autour de vous et afficher vos trajets pertinents."
       }
