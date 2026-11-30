@@ -87,5 +87,19 @@ La CI (`build-apk.yml`) ne lance pas ce lint. Rien n'est bloqué. Une refactoris
 ## 6. Proposition de commit
 
 ```bash
-git add -A && git commit -m "v1.7.0 feat: icône de l'app avec le logo seul (adaptative, monochrome, variantes iOS 18) et splash cohérent" && git tag v1.7.0 && git push && git push --tags
+git add . && git commit -m "v1.7.0 feat: icône de l'app avec le logo seul (adaptative, monochrome, variantes iOS 18) et splash cohérent" && git tag v1.7.0 && git push && git push --tags
+```
+
+## 7. Correctif v1.7.1 : avertissement `BackHandler` sur web
+
+**Constat :** sur la version web, la console affiche « BackHandler is not supported on web and should not be used. » L'écouteur du bouton retour matériel (`RootNavigator.tsx`, onglets Carte / Profil → Candidatures, EF-3.4) était branché sur toutes les plateformes.
+
+**Correction :** l'écouteur n'est installé que si `Platform.OS === 'android'`, seule plateforme qui a un bouton retour matériel. Rien ne change sur Android. Sur iOS et sur web, rien n'était intercepté de toute façon.
+
+**Contrôles :** `npx tsc --noEmit` ✅, `npx eslint src/navigation/RootNavigator.tsx` ✅. La disparition de l'avertissement dans le navigateur et le retour Android sur téléphone n'ont pas été vérifiés.
+
+**Version :** `app.json` passe à `1.7.1`.
+
+```bash
+git add . && git commit -m "v1.7.1 fix: bouton retour matériel limité à Android (avertissement BackHandler sur web)" && git tag v1.7.1 && git push && git push --tags
 ```

@@ -4,7 +4,7 @@ import {
   NativeStackNavigationProp,
 } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { BackHandler, Platform } from 'react-native';
 import { MainTabBar, MainTabType } from '../components/MainTabBar';
 import { Colors } from '../constants/colors';
 import { AddCompanyScreen } from '../screens/AddCompanyScreen';
@@ -67,7 +67,8 @@ const MainTabs: React.FC<MainTabsProps> = ({ refPoint, onUpdateRefPoint, urgentA
   // Depuis Candidatures, comportement système standard (EF-3.4).
   useFocusEffect(
     useCallback(() => {
-      if (tab === 'HOME') return undefined;
+      // Bouton retour matériel : Android uniquement (BackHandler n'existe pas sur web).
+      if (Platform.OS !== 'android' || tab === 'HOME') return undefined;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         setTab('HOME');
         return true;
