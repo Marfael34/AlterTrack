@@ -24,6 +24,10 @@ async function bootstrap() {
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:', 'https://api.qrserver.com'],
           scriptSrc: ["'self'", "'unsafe-inline'"],
+          scriptSrcAttr: ["'unsafe-inline'"],
+          ...(process.env.DISABLE_HTTPS_UPGRADE === 'true'
+            ? { upgradeInsecureRequests: null }
+            : {}),
         },
       },
     }),
